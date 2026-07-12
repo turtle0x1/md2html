@@ -1,0 +1,18 @@
+{
+  "target": "bootstrap5",
+  "colourScheme": "adaptive",
+  "document": true,
+  "navbarBrandText": "My Docs",
+  "navbarBrandLink": "https://example.com",
+  "homeLink": "overview.html",
+  "themes": {
+    "bootstrap5": {
+      "css": [
+        "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      ],
+      "js": [
+        "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+      ]
+    }
+  }
+}
