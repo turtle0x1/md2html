@@ -36,6 +36,7 @@ func main() {
 	brandText := flagStr("navbar-brand-text", "", "Navbar brand text (overrides config / theme default)")
 	brandLink := flagStr("navbar-brand-link", "", "Navbar brand href (overrides config; default: index.html)")
 	homeLink := flagStr("home-link", "", "Home nav link href (overrides config; default: index.html)")
+	iconLink := flagStr("icon-link", "", "Favicon link href (e.g. images/favicons/favicon.ico)")
 	printVersion := flagBool("version", false, "Print version and exit")
 	helpFlag := flagBool("help", false, "Show this help message")
 
@@ -98,6 +99,12 @@ func main() {
 		hrefHome = *homeLink
 	}
 
+	// Icon link (favicon): flag > config > none (empty)
+	faviconHref := cfg.IconLink
+	if *iconLink != "" {
+		faviconHref = *iconLink
+	}
+
 	tgt, err := target.ParseTarget(cfg.Target)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\nTry --help for usage.\n", err)
@@ -148,7 +155,7 @@ func main() {
 	// Determine whether we are processing a single source or a directory.
 	if inputPath == "" {
 		// stdin → single conversion
-		exitOnErr(convertSingleFromReader(os.Stdin, th, colourScheme, docMode, navbarBrandText, navbarBrandLink, hrefHome, customCSSLinks, customJSLinks, func(html string) {
+		exitOnErr(convertSingleFromReader(os.Stdin, th, colourScheme, docMode, navbarBrandText, navbarBrandLink, hrefHome, faviconHref, customCSSLinks, customJSLinks, func(html string) {
 			writeSingleOutput(html, outputPath)
 		}), "stdin")
 	} else {
@@ -159,12 +166,12 @@ func main() {
 		}
 
 		if info.IsDir() {
-			exitCode := processDirectory(inputPath, effectiveOutputDir, th, colourScheme, docMode, navbarBrandText, navbarBrandLink, hrefHome, customCSSLinks, customJSLinks)
+			exitCode := processDirectory(inputPath, effectiveOutputDir, th, colourScheme, docMode, navbarBrandText, navbarBrandLink, hrefHome, faviconHref, customCSSLinks, customJSLinks)
 			os.Exit(exitCode)
 		}
 
 		// single file → single conversion
-		exitOnErr(convertSingleFromFile(inputPath, th, colourScheme, docMode, navbarBrandText, navbarBrandLink, hrefHome, customCSSLinks, customJSLinks, func(html string) {
+		exitOnErr(convertSingleFromFile(inputPath, th, colourScheme, docMode, navbarBrandText, navbarBrandLink, hrefHome, faviconHref, customCSSLinks, customJSLinks, func(html string) {
 			writeSingleOutput(html, outputPath)
 		}), inputPath)
 	}
@@ -174,7 +181,7 @@ func main() {
 // Single-file helpers
 // ---------------------------------------------------------------------------
 
-func convertSingleFromFile(path string, th theme.Theme, colourScheme string, docMode bool, navbarBrandText string, navbarBrandLink string, homeLink string, customCSSLinks []string, customJSLinks []string, out func(html string)) error {
+func convertSingleFromFile(path string, th theme.Theme, colourScheme string, docMode bool, navbarBrandText string, navbarBrandLink string, homeLink string, faviconHref string, customCSSLinks []string, customJSLinks []string, out func(html string)) error {
 	mdBytes, err := os.ReadFile(path)
 	if err != nil {
 		return fmt.Errorf("reading %s: %w", path, err)
@@ -185,14 +192,14 @@ func convertSingleFromFile(path string, th theme.Theme, colourScheme string, doc
 
 	if docMode {
 		title := deriveTitle(path)
-		html = renderer.WrapInDocument(html, th, colourScheme, title, nil, "", navbarBrandText, navbarBrandLink, homeLink, customCSSLinks, customJSLinks)
+		html = renderer.WrapInDocument(html, th, colourScheme, title, nil, "", navbarBrandText, navbarBrandLink, homeLink, faviconHref, customCSSLinks, customJSLinks)
 	}
 
 	out(html)
 	return nil
 }
 
-func convertSingleFromReader(r io.Reader, th theme.Theme, colourScheme string, docMode bool, navbarBrandText string, navbarBrandLink string, homeLink string, customCSSLinks []string, customJSLinks []string, out func(html string)) error {
+func convertSingleFromReader(r io.Reader, th theme.Theme, colourScheme string, docMode bool, navbarBrandText string, navbarBrandLink string, homeLink string, faviconHref string, customCSSLinks []string, customJSLinks []string, out func(html string)) error {
 	mdBytes, err := io.ReadAll(r)
 	if err != nil {
 		return fmt.Errorf("reading input: %w", err)
@@ -202,7 +209,7 @@ func convertSingleFromReader(r io.Reader, th theme.Theme, colourScheme string, d
 	html := renderer.RenderNode(ast, th)
 
 	if docMode {
-		html = renderer.WrapInDocument(html, th, colourScheme, "", nil, "", navbarBrandText, navbarBrandLink, homeLink, customCSSLinks, customJSLinks)
+		html = renderer.WrapInDocument(html, th, colourScheme, "", nil, "", navbarBrandText, navbarBrandLink, homeLink, faviconHref, customCSSLinks, customJSLinks)
 	}
 
 	out(html)
@@ -213,7 +220,7 @@ func convertSingleFromReader(r io.Reader, th theme.Theme, colourScheme string, d
 // Directory processing
 // ---------------------------------------------------------------------------
 
-func processDirectory(dirPath, outputDir string, th theme.Theme, colourScheme string, docMode bool, navbarBrandText string, navbarBrandLink string, homeLink string, customCSSLinks []string, customJSLinks []string) int {
+func processDirectory(dirPath, outputDir string, th theme.Theme, colourScheme string, docMode bool, navbarBrandText string, navbarBrandLink string, homeLink string, faviconHref string, customCSSLinks []string, customJSLinks []string) int {
 	// Recursively collect markdown files.
 	var mdFiles []string
 	collectMarkdownFiles(dirPath, &mdFiles)
@@ -232,7 +239,7 @@ func processDirectory(dirPath, outputDir string, th theme.Theme, colourScheme st
 			rel, _ := filepath.Rel(dirPath, f)
 			fmt.Fprintf(os.Stdout, "\n<!-- ===== %s ===== -->\n", rel)
 			outRel := strings.TrimSuffix(rel, filepath.Ext(rel)) + ".html"
-			if err := convertSingleToOutput(f, "", outRel, th, colourScheme, docMode, allPages, navbarBrandText, navbarBrandLink, homeLink, customCSSLinks, customJSLinks); err != nil {
+			if err := convertSingleToOutput(f, "", outRel, th, colourScheme, docMode, allPages, navbarBrandText, navbarBrandLink, homeLink, faviconHref, customCSSLinks, customJSLinks); err != nil {
 				fmt.Fprintf(os.Stderr, "✗ %s\n", err)
 			}
 		}
@@ -252,7 +259,7 @@ func processDirectory(dirPath, outputDir string, th theme.Theme, colourScheme st
 		outRel := strings.TrimSuffix(rel, filepath.Ext(rel)) + ".html"
 		outPath := filepath.Join(outputDir, outRel)
 
-		if err := convertSingleToOutput(f, outPath, outRel, th, colourScheme, docMode, allPages, navbarBrandText, navbarBrandLink, homeLink, customCSSLinks, customJSLinks); err != nil {
+		if err := convertSingleToOutput(f, outPath, outRel, th, colourScheme, docMode, allPages, navbarBrandText, navbarBrandLink, homeLink, faviconHref, customCSSLinks, customJSLinks); err != nil {
 			fmt.Fprintf(os.Stderr, "✗ %s: %v\n", rel, err)
 			failed++
 			continue
@@ -353,7 +360,7 @@ func buildPageList(dirPath string, mdFiles []string) []renderer.PageInfo {
 // convertSingleToOutput reads a markdown file, converts it, and writes the
 // result.  outRel is the relative .html path used for sidebar highlighting.
 // If outPath is empty the HTML goes to stdout.
-func convertSingleToOutput(inPath, outPath, outRel string, th theme.Theme, colourScheme string, docMode bool, pages []renderer.PageInfo, navbarBrandText string, navbarBrandLink string, homeLink string, customCSSLinks []string, customJSLinks []string) error {
+func convertSingleToOutput(inPath, outPath, outRel string, th theme.Theme, colourScheme string, docMode bool, pages []renderer.PageInfo, navbarBrandText string, navbarBrandLink string, homeLink string, faviconHref string, customCSSLinks []string, customJSLinks []string) error {
 	mdBytes, err := os.ReadFile(inPath)
 	if err != nil {
 		return fmt.Errorf("reading %s: %w", inPath, err)
@@ -365,7 +372,7 @@ func convertSingleToOutput(inPath, outPath, outRel string, th theme.Theme, colou
 	if docMode {
 		title := deriveTitle(inPath)
 		currentPage := filepath.ToSlash(outRel)
-		html = renderer.WrapInDocument(html, th, colourScheme, title, pages, currentPage, navbarBrandText, navbarBrandLink, homeLink, customCSSLinks, customJSLinks)
+		html = renderer.WrapInDocument(html, th, colourScheme, title, pages, currentPage, navbarBrandText, navbarBrandLink, homeLink, faviconHref, customCSSLinks, customJSLinks)
 	}
 
 	if outPath == "" {
@@ -560,6 +567,7 @@ func printUsage() {
 	fmt.Println("    navbarBrandText     — Custom navbar brand text")
 	fmt.Println("    navbarBrandLink     — Navbar brand href (default: \"index.html\")")
 	fmt.Println("    homeLink            — Home nav link href (default: \"index.html\")")
+	fmt.Println("    iconLink            — Favicon <link rel=\"icon\" href=\"...\"> path")
 	fmt.Println()
 	fmt.Println("  Command-line flags always override the config file.")
 	fmt.Println()
@@ -570,7 +578,8 @@ func printUsage() {
     "document": true,
     "navbarBrandText": "My Docs",
     "navbarBrandLink": "https://example.com",
-    "homeLink": "overview.html"
+    "homeLink": "overview.html",
+    "iconLink": "images/favicons/favicon.ico"
   }`)
 	fmt.Println()
 	fmt.Println("INPUT:")

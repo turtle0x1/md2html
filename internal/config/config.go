@@ -22,6 +22,7 @@ type rawConfig struct {
 	NavbarBrandText  *string                      `json:"navbarBrandText"`
 	NavbarBrandLink  *string                      `json:"navbarBrandLink"`
 	HomeLink         *string                      `json:"homeLink"`
+	IconLink         *string                      `json:"iconLink"`
 	ThemesOverride   *map[string]ThemeURLOverrides `json:"themes,omitempty"`
 }
 
@@ -53,6 +54,10 @@ type Config struct {
 	// HomeLink sets the href for the "Home" nav item.
 	// An empty string means "use default" ("index.html").
 	HomeLink string
+
+	// IconLink sets the href for a <link rel="icon"> element in the document
+	// head (favicon).  An empty string means no icon link is emitted.
+	IconLink string
 
 	// ThemeURLs maps target keys (e.g. "bootstrap5") to per-theme CSS/JS
 	// URL overrides. When set, these completely replace the theme's built-in
@@ -101,6 +106,9 @@ func Load(path string) (Config, error) {
 	}
 	if raw.HomeLink != nil {
 		cfg.HomeLink = *raw.HomeLink
+	}
+	if raw.IconLink != nil {
+		cfg.IconLink = *raw.IconLink
 	}
 	if raw.ThemesOverride != nil {
 		cfg.ThemeURLs = *raw.ThemesOverride

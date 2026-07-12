@@ -215,9 +215,11 @@ type PageInfo struct {
 // If navbarBrandText is empty, the theme's default brand text is used.
 // If navbarBrandLink is empty, "index.html" is used as the brand href.
 // If homeLink is empty, "index.html" is used as the Home link href.
+// If faviconHref is non-empty, a <link rel="icon" href="faviconHref"> tag is
+// emitted in the <head>.
 // If customCSSLinks is non-empty, it replaces the theme's built-in CSS links.
 // If customJSLinks is non-empty, it replaces the theme's built-in JS links.
-func WrapInDocument(body string, t theme.Theme, colourScheme string, title string, pages []PageInfo, currentPage string, navbarBrandText string, navbarBrandLink string, homeLink string, customCSSLinks []string, customJSLinks []string) string {
+func WrapInDocument(body string, t theme.Theme, colourScheme string, title string, pages []PageInfo, currentPage string, navbarBrandText string, navbarBrandLink string, homeLink string, faviconHref string, customCSSLinks []string, customJSLinks []string) string {
 	htmlAttrs := `lang="en"`
 	switch colourScheme {
 	case "dark":
@@ -233,6 +235,11 @@ func WrapInDocument(body string, t theme.Theme, colourScheme string, title strin
 	}
 	for _, url := range cssLinks {
 		headLinks.WriteString("  <link href=\"" + url + "\" rel=\"stylesheet\">\n")
+	}
+
+	// Favicon link
+	if faviconHref != "" {
+		headLinks.WriteString("  <link rel=\"icon\" href=\"" + escapeHTML(faviconHref) + "\">\n")
 	}
 
 	var jsScripts strings.Builder
